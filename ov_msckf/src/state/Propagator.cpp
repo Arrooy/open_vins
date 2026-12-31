@@ -225,7 +225,7 @@ bool Propagator::fast_state_propagate(std::shared_ptr<State> state, double times
     Qc.block(0, 0, 3, 3) = _noises.sigma_w_2 / dt * Eigen::Matrix3d::Identity();
     Qc.block(3, 3, 3, 3) = _noises.sigma_a_2 / dt * Eigen::Matrix3d::Identity();
     Qc.block(6, 6, 3, 3) = _noises.sigma_wb_2 * dt * Eigen::Matrix3d::Identity();
-    Qc.block(9, 9, 3, 3) = _noises.sigma_ab_2 * dt * Eigen::Matrix3d::Identity();
+    Qc.block(9, 9, 3, 3) = _noises.cov_ab() * dt;
     Qd = G * Qc * G.transpose();
     Qd = 0.5 * (Qd + Qd.transpose());
     cache_state_covariance = F * cache_state_covariance * F.transpose() + Qd;
@@ -463,7 +463,7 @@ void Propagator::predict_and_compute(std::shared_ptr<State> state, const ov_core
   Qc.block(0, 0, 3, 3) = std::pow(_noises.sigma_w, 2) / dt * Eigen::Matrix3d::Identity();
   Qc.block(3, 3, 3, 3) = std::pow(_noises.sigma_a, 2) / dt * Eigen::Matrix3d::Identity();
   Qc.block(6, 6, 3, 3) = std::pow(_noises.sigma_wb, 2) / dt * Eigen::Matrix3d::Identity();
-  Qc.block(9, 9, 3, 3) = std::pow(_noises.sigma_ab, 2) / dt * Eigen::Matrix3d::Identity();
+  Qc.block(9, 9, 3, 3) = _noises.cov_ab() / dt;
 
   // Compute the noise injected into the state over the interval
   Qd = Eigen::MatrixXd::Zero(state->imu_intrinsic_size() + 15, state->imu_intrinsic_size() + 15);

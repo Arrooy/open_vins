@@ -24,6 +24,8 @@
 
 #include <math.h>
 
+#include <Eigen/Eigen>
+
 #include "utils/print.h"
 
 namespace ov_msckf {
@@ -57,12 +59,22 @@ struct NoiseManager {
   /// Accelerometer random walk covariance
   double sigma_ab_2 = pow(3.0000e-03, 2);
 
+  /// Accelerometer random walk of the IMU z axis; negative = same as sigma_ab. A multirotor's thrust shifts the reading along this axis
+  /// at spin-up, so it can need a much looser bias than x and y.
+  double sigma_ab_z = -1.0;
+
+  /// Accelerometer random walk covariance per axis
+  Eigen::Matrix3d cov_ab() const {
+    const double z = (sigma_ab_z < 0.0) ? sigma_ab : sigma_ab_z;
+    return Eigen::Vector3d(sigma_ab * sigma_ab, sigma_ab * sigma_ab, z * z).asDiagonal();
+  }
+
   /// Nice print function of what parameters we have loaded
   void print() {
     PRINT_DEBUG("  - gyroscope_noise_density: %.6f\n", sigma_w);
     PRINT_DEBUG("  - accelerometer_noise_density: %.5f\n", sigma_a);
     PRINT_DEBUG("  - gyroscope_random_walk: %.7f\n", sigma_wb);
-    PRINT_DEBUG("  - accelerometer_random_walk: %.6f\n", sigma_ab);
+    PRINT_DEBUG("  - accelerometer_random_walk: %.6f (z: %.6f)\n", sigma_ab, std::sqrt(cov_ab()(2, 2)));
   }
 };
 

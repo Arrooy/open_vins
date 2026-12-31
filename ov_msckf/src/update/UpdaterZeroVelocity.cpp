@@ -193,7 +193,7 @@ bool UpdaterZeroVelocity::try_update(std::shared_ptr<State> state, double timest
   // NOTE: G*Qd*G^t = dt*Qd*dt = dt*(1/dt*Qc)*dt = dt*Qc
   Eigen::MatrixXd Q_bias = Eigen::MatrixXd::Identity(6, 6);
   Q_bias.block(0, 0, 3, 3) *= dt_summed * _noises.sigma_wb_2;
-  Q_bias.block(3, 3, 3, 3) *= dt_summed * _noises.sigma_ab_2;
+  Q_bias.block(3, 3, 3, 3) = dt_summed * _noises.cov_ab();
 
   // Chi2 distance check
   // NOTE: we also append the propagation we "would do before the update" if this was to be accepted (just the bias evolution)
