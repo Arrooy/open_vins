@@ -158,3 +158,5 @@ install(TARGETS test_sim_repeat
         RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
+add_executable(test_shake_gate src/test_shake_gate.cpp)
+target_link_libraries(test_shake_gate ov_msckf_lib ${thirdparty_libraries})

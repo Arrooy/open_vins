@@ -29,6 +29,7 @@
 #include "utils/sensor_data.h"
 
 #include "utils/NoiseManager.h"
+#include "utils/ShakeGate.h"
 
 namespace ov_msckf {
 
@@ -48,7 +49,7 @@ public:
    * @param noises imu noise characteristics (continuous time)
    * @param gravity_mag Global gravity magnitude of the system (normally 9.81)
    */
-  Propagator(NoiseManager noises, double gravity_mag) : _noises(noises), cache_imu_valid(false) {
+  Propagator(NoiseManager noises, double gravity_mag) : _noises(noises), _noises_now(noises), _shake(noises.shake_limit), cache_imu_valid(false) {
     _noises.sigma_w_2 = std::pow(_noises.sigma_w, 2);
     _noises.sigma_a_2 = std::pow(_noises.sigma_a, 2);
     _noises.sigma_wb_2 = std::pow(_noises.sigma_wb, 2);
@@ -67,6 +68,8 @@ public:
     // Append it to our vector
     std::lock_guard<std::mutex> lck(imu_data_mtx);
     imu_data.emplace_back(message);
+    if (_noises.follows_shake())
+      _shake.feed(message.timestamp, message.am(0), message.am(1));
 
     // Clean old measurements
     // std::cout << "PROP: imu_data.size() " << imu_data.size() << std::endl;
@@ -433,6 +436,12 @@ protected:
 
   /// Container for the noise values
   NoiseManager _noises;
+
+  /// Noise values of the interval being propagated: _noises, or its calmer version when the IMU is not shaking
+  NoiseManager _noises_now;
+
+  /// Shake of the incoming readings, guarded by imu_data_mtx; only fed when _noises.follows_shake()
+  ShakeGate _shake;
 
   /// Our history of IMU messages (time, angular, linear)
   std::vector<ov_core::ImuData> imu_data;

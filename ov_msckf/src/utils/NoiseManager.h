@@ -63,6 +63,29 @@ struct NoiseManager {
   /// at spin-up, so it can need a much looser bias than x and y.
   double sigma_ab_z = -1.0;
 
+  /// Accelerometer noise and x/y random walk to use while the IMU is not shaking (see ShakeGate.h); negative = feature off, always use
+  /// sigma_a and sigma_ab. The z random walk does not change. Only the state propagation uses these, the zero velocity check does not.
+  double sigma_a_calm = -1.0;
+  double sigma_ab_calm = -1.0;
+
+  /// Sideways shake (m/s^2) from which sigma_a and sigma_ab apply in full
+  double shake_limit = 0.10;
+
+  bool follows_shake() const { return sigma_a_calm > 0.0 && sigma_ab_calm > 0.0; }
+
+  /// These noises for a shake level of 0 (calm) to 1 (shaking), blended on a log scale
+  NoiseManager for_shake(double level) const {
+    NoiseManager out = *this;
+    if (follows_shake()) {
+      out.sigma_ab_z = (sigma_ab_z < 0.0) ? sigma_ab : sigma_ab_z;
+      out.sigma_a = sigma_a_calm * std::pow(sigma_a / sigma_a_calm, level);
+      out.sigma_ab = sigma_ab_calm * std::pow(sigma_ab / sigma_ab_calm, level);
+      out.sigma_a_2 = out.sigma_a * out.sigma_a;
+      out.sigma_ab_2 = out.sigma_ab * out.sigma_ab;
+    }
+    return out;
+  }
+
   /// Accelerometer random walk covariance per axis
   Eigen::Matrix3d cov_ab() const {
     const double z = (sigma_ab_z < 0.0) ? sigma_ab : sigma_ab_z;
@@ -75,6 +98,10 @@ struct NoiseManager {
     PRINT_DEBUG("  - accelerometer_noise_density: %.5f\n", sigma_a);
     PRINT_DEBUG("  - gyroscope_random_walk: %.7f\n", sigma_wb);
     PRINT_DEBUG("  - accelerometer_random_walk: %.6f (z: %.6f)\n", sigma_ab, std::sqrt(cov_ab()(2, 2)));
+    if (follows_shake()) {
+      PRINT_INFO("  - while calm: accelerometer_noise_density %.6f, accelerometer_random_walk %.6f (shake limit %.3f m/s^2)\n", sigma_a_calm,
+                 sigma_ab_calm, shake_limit);
+    }
   }
 };
 

@@ -161,6 +161,9 @@ struct VioManagerOptions {
       parser->parse_external("relative_config_imu", "imu0", "accelerometer_noise_density", imu_noises.sigma_a);
       parser->parse_external("relative_config_imu", "imu0", "accelerometer_random_walk", imu_noises.sigma_ab);
       parser->parse_external("relative_config_imu", "imu0", "accelerometer_random_walk_z", imu_noises.sigma_ab_z, false);
+      parser->parse_external("relative_config_imu", "imu0", "accelerometer_noise_density_calm", imu_noises.sigma_a_calm, false);
+      parser->parse_external("relative_config_imu", "imu0", "accelerometer_random_walk_calm", imu_noises.sigma_ab_calm, false);
+      parser->parse_external("relative_config_imu", "imu0", "accelerometer_shake_limit", imu_noises.shake_limit, false);
     }
     imu_noises.print();
     if (parser != nullptr) {

@@ -66,6 +66,8 @@ void Propagator::propagate_and_clone(std::shared_ptr<State> state, double timest
   {
     std::lock_guard<std::mutex> lck(imu_data_mtx);
     prop_data = Propagator::select_imu_readings(imu_data, time0, time1);
+    if (_noises.follows_shake())
+      _noises_now = _noises.for_shake(_shake.at(time1));
   }
 
   // We are going to sum up all the state transition matrices, so we can do a single large multiplication at the end
@@ -460,10 +462,10 @@ void Propagator::predict_and_compute(std::shared_ptr<State> state, const ov_core
   // Note that we need to convert our continuous time noises to discrete
   // Equations (129) amd (130) of Trawny tech report
   Eigen::Matrix<double, 12, 12> Qc = Eigen::Matrix<double, 12, 12>::Zero();
-  Qc.block(0, 0, 3, 3) = std::pow(_noises.sigma_w, 2) / dt * Eigen::Matrix3d::Identity();
-  Qc.block(3, 3, 3, 3) = std::pow(_noises.sigma_a, 2) / dt * Eigen::Matrix3d::Identity();
-  Qc.block(6, 6, 3, 3) = std::pow(_noises.sigma_wb, 2) / dt * Eigen::Matrix3d::Identity();
-  Qc.block(9, 9, 3, 3) = _noises.cov_ab() / dt;
+  Qc.block(0, 0, 3, 3) = std::pow(_noises_now.sigma_w, 2) / dt * Eigen::Matrix3d::Identity();
+  Qc.block(3, 3, 3, 3) = std::pow(_noises_now.sigma_a, 2) / dt * Eigen::Matrix3d::Identity();
+  Qc.block(6, 6, 3, 3) = std::pow(_noises_now.sigma_wb, 2) / dt * Eigen::Matrix3d::Identity();
+  Qc.block(9, 9, 3, 3) = _noises_now.cov_ab() / dt;
 
   // Compute the noise injected into the state over the interval
   Qd = Eigen::MatrixXd::Zero(state->imu_intrinsic_size() + 15, state->imu_intrinsic_size() + 15);
